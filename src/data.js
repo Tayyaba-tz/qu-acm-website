@@ -1,0 +1,5 @@
+export {CATEGORIES} from '../shared/lists.js';
+export const ACTIVITIES=[['Programming workshops','Learn by building, with help from senior students.'],['Coding competitions','Test your problem solving against other teams.'],['Hackathons','Build a project in a day with your own team.'],['AI sessions','Practical machine learning for beginners.'],['Cybersecurity workshops','Learn how attacks work and how to defend.'],['Linux and open source','Command line skills and your first contribution.'],['Web development','Front end, back end and deployment.'],['Tech talks','Guests share how they work in the industry.']];
+export const BENEFITS=['Learn practical technical skills','Take part in workshops and competitions','Meet other computing students','Work on real projects with a team','Build teamwork and leadership skills','Try new technologies early'];
+export const fmt=d=>new Date(d).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Karachi'});
+export const isOpen=e=>e.state==='Registration Open';

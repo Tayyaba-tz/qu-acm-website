@@ -1,0 +1,13 @@
+import {db,STATE} from '../db.js';import {json,pick} from '../http.js';import {validate,eventRules} from '../../../shared/rules.js';
+const COLS=`id,title,category,description,agenda,to_char(starts_at at time zone 'Asia/Karachi','YYYY-MM-DD"T"HH24:MI') starts_local,location,fee_pkr,deadline::text deadline,status,${STATE} state,(select count(*) from event_registrations r where r.event_id=events.id)::int registrations`;
+const parse=b=>{const d=pick(b,['title','category','description','starts_at','location','deadline','status']);d.fee_pkr=String(b.fee_pkr??'').trim();
+ d.agenda=(Array.isArray(b.agenda)?b.agenda:[]).filter(x=>typeof x==='string').map(x=>x.trim().slice(0,100)).filter(Boolean).slice(0,12);return d};
+const vals=d=>[d.title,d.category,d.description,d.agenda,d.starts_at+':00+05:00',d.location,+d.fee_pkr,d.deadline,d.status];
+const id=r=>{const n=Number(r.query?.id);return Number.isInteger(n)&&n>0?n:0};
+export const GET=async(req,res)=>json(res,200,{events:(await db().query(`select ${COLS} from events order by starts_at desc`)).rows});
+export const POST=async(req,res)=>{const d=parse(req.json),errors=validate(eventRules,d);if(Object.keys(errors).length)return json(res,400,{errors});
+ const {rows:[r]}=await db().query('insert into events(title,category,description,agenda,starts_at,location,fee_pkr,deadline,status) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id',vals(d));json(res,201,{id:r.id})};
+export const PATCH=async(req,res)=>{const i=id(req);if(!i)return json(res,400,{error:'Missing event id.'});const d=parse(req.json),errors=validate(eventRules,d);if(Object.keys(errors).length)return json(res,400,{errors});
+ const r=await db().query('update events set title=$1,category=$2,description=$3,agenda=$4,starts_at=$5,location=$6,fee_pkr=$7,deadline=$8,status=$9 where id=$10',[...vals(d),i]);
+ json(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Event not found.'})};
+export const DELETE=async(req,res)=>{const i=id(req);const r=await db().query('delete from events where id=$1',[i]);json(res,r.rowCount?200:404,r.rowCount?{ok:true}:{error:'Event not found.'})};
